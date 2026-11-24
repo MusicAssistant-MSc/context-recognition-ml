@@ -10,10 +10,11 @@ from src.utils.const import (
     PIPELINE_RUN_ID_ENV_VAR, 
     DATA_CLI_ARGS, 
     NOTEBOOK_CLI_ARGS,
+    REPORTS_DIR,
     NOTEBOOKS_DIR,
     NOTEBOOKS_OUTPUT_DIR
 )
-from src.utils.run_utils import generate_run_id, parse_args, build_cli_str_args
+from src.utils.run_utils import generate_run_id, parse_args, build_cli_str_args, resolve_run_path, ensure_dir_exists
 from src.utils.logging_config import setup_logging
 
 logger = logging.getLogger(__name__)
@@ -75,6 +76,7 @@ def run_notebook(input_nb: Path, output_nb: Path, env: dict[str, str]) -> None:
 
 
 def main() -> None:
+    """Orchestrate the entire ML pipeline."""
     setup_logging()
     run_id = generate_run_id()
 
@@ -95,14 +97,15 @@ def main() -> None:
     # Stage 2: Feature Analysis (Notebook)
     if not args.skip_notebook:
         notebook_input_path = NOTEBOOKS_DIR / "01_eda_feature_distribution.ipynb"
-        NOTEBOOKS_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         notebook_output_path = NOTEBOOKS_OUTPUT_DIR / "executed_01_eda_feature_distribution.ipynb"
+        notebook_output_path = resolve_run_path(notebook_output_path, run_id, REPORTS_DIR)
+        ensure_dir_exists(notebook_output_path)
         run_notebook(notebook_input_path, notebook_output_path, base_env)
     else:
         logger.info("Skipping feature distribution analysis notebook execution (--skip-notebook).\n")
 
     # Stage 3: Feature Extraction and Engineering
-    run_stage("Feature Extraction andEngineering", "src.features.build_features", base_env)
+    run_stage("Feature Extraction and Engineering", "src.features.build_features", base_env)
 
     # Stage 4: Model Training and Evaluation
     run_stage("Model Training and Evaluation", "src.models.run_experiment", base_env)
@@ -110,8 +113,9 @@ def main() -> None:
     # Stage 5: Statistical Evaluation (Notebook)
     if not args.skip_notebook:
         notebook_input_path = NOTEBOOKS_DIR / "02_experiment_results_analysis.ipynb"
-        NOTEBOOKS_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
         notebook_output_path = NOTEBOOKS_OUTPUT_DIR / "executed_02_experiment_results_analysis.ipynb"
+        notebook_output_path = resolve_run_path(notebook_output_path, run_id, REPORTS_DIR)
+        ensure_dir_exists(notebook_output_path)
         run_notebook(notebook_input_path, notebook_output_path, base_env)
     else:
         logger.info("Skipping statistical evaluation notebook execution (--skip-notebook).\n")
