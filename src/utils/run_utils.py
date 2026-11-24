@@ -1,8 +1,10 @@
 from uuid import uuid4
+import os
+from pathlib import Path
 import argparse
 
 from src.utils.time_utils import get_current_timestamp_for_filename
-from src.utils.const import CliArgsConfigKeys
+from src.utils.const import CliArgsConfigKeys, PIPELINE_RUN_ID_ENV_VAR, PIPELINE_RUN_ID_ENV_VAR_DEFAULT
 
 
 def generate_run_id() -> str:
@@ -14,6 +16,36 @@ def generate_run_id() -> str:
     timestamp = get_current_timestamp_for_filename()
     unique_id = uuid4().hex[:8]  # Use the first 8 characters of the UUID
     return f"{timestamp}_{unique_id}"
+
+
+def get_run_id_from_env() -> str:
+    """Retrieve the run ID from the environment variable, or return a default value if not set.
+    
+    Returns:
+        str: The run ID from the environment variable or a default value.
+    """
+    run_id = os.environ.get(PIPELINE_RUN_ID_ENV_VAR, "").strip()
+    return run_id if run_id else PIPELINE_RUN_ID_ENV_VAR_DEFAULT
+
+
+def resolve_run_path(target_path: Path, run_id: str, base_dir: Path) -> Path:
+    """Resolve the full path for a file or directory within the run-specific directory.
+
+    Args:
+        target_path (Path): The relative path to the target file or directory.
+        run_id (str): The unique run ID.
+        base_dir (Path): The base directory for the run-specific files.
+
+    Returns:
+        Path: The resolved full path for the target file or directory.
+    """
+    try:
+        # Ensure the target_path is relative to the base_dir
+        relative_target_path = target_path.relative_to(base_dir)
+    except ValueError as e:
+        raise ValueError(f"Target path '{target_path}' is not relative to base directory '{base_dir}'.") from e
+    
+    return base_dir / run_id / relative_target_path
 
 
 def parse_args(description: str, *flag_groups: list[dict[str, str]]) -> argparse.Namespace:
@@ -76,3 +108,17 @@ def build_cli_str_args(args: argparse.Namespace, flag_group: list[dict[str, str]
         for flag in flag_group
         if getattr(args, flag.get(CliArgsConfigKeys.DEST), False)
     ]
+
+
+def ensure_dir_exists(path: str | Path) -> None:
+    """Ensure that the specified directory or file parent directory exists; create it if it does not.
+
+    Args:
+        path (str | Path): The path to the directory or file to check or create.
+
+    Returns:
+        None
+    """
+    path = Path(path)
+    dir_path = path if path.is_dir() else path.parent
+    dir_path.mkdir(parents=True, exist_ok=True)

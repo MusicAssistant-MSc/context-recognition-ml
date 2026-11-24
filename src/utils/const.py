@@ -6,6 +6,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 # --- Pipeline run ID environment variable ---
 PIPELINE_RUN_ID_ENV_VAR = "RUN_ID"
+PIPELINE_RUN_ID_ENV_VAR_DEFAULT = "standalone"
 
 # --- Pipeline CLI argument flags ---
 class CliArgsConfigKeys:
