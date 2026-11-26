@@ -119,15 +119,27 @@ def build_cli_str_args(args: argparse.Namespace, flag_group: list[dict[str, str]
     ]
 
 
-def ensure_dir_exists(path: str | Path) -> None:
+def ensure_dir_exists(path: str | Path) -> bool:
     """Ensure that the specified directory or file parent directory exists; create it if it does not.
 
     Args:
         path (str | Path): The path to the directory or file to check or create.
 
     Returns:
-        None
+        bool: True if the directory exists or was created successfully, False otherwise.
     """
+    str_path = os.fspath(path)
     path = Path(path)
-    dir_path = path if path.is_dir() else path.parent
-    dir_path.mkdir(parents=True, exist_ok=True)
+
+    if path.exists():
+        return True
+    if str_path.endswith(('/', '\\')) or not path.suffix:
+        dir_path = path
+    else:
+        dir_path = path.parent
+
+    try:
+        dir_path.mkdir(parents=True, exist_ok=True)
+        return True
+    except OSError:
+        return False
