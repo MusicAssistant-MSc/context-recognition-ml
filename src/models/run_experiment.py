@@ -11,15 +11,22 @@ from src.utils.const import (
     EXPERIMENT_RUN_LOG_FILENAME,
 )
 from src.utils.time_utils import get_current_timestamp_for_filename
+from src.utils.run_utils import get_run_id_from_env, is_run_id_in_env, ensure_dir_exists
 
 logger = logging.getLogger(__name__)
 
 
 def _setup_logging_for_experiment() -> None:
     """Setup logging configuration for the experiment run."""
-    timestamp = get_current_timestamp_for_filename()
-    log_filename = f"{EXPERIMENT_RUN_LOG_FILENAME}_{timestamp}.log"
+    # Get the current run ID from the environment variable or a default value
+    current_run_id = get_run_id_from_env()
+    # If the run ID is not set in the environment, append a timestamp to default value to ensure uniqueness
+    if not is_run_id_in_env():
+        current_run_id = f"{current_run_id}_{get_current_timestamp_for_filename()}"
+    
+    log_filename = f"{EXPERIMENT_RUN_LOG_FILENAME}_{current_run_id}.log"
     log_file_path = LOGS_DIR / log_filename
+    ensure_dir_exists(LOGS_DIR)
     setup_logging(log_file=log_file_path)
 
 

@@ -28,6 +28,15 @@ def get_run_id_from_env() -> str:
     return run_id if run_id else PIPELINE_RUN_ID_ENV_VAR_DEFAULT
 
 
+def is_run_id_in_env() -> bool:
+    """Check if the run ID environment variable is set and not empty.
+
+    Returns:
+        bool: True if the run ID environment variable is set and not empty, False otherwise.
+    """
+    return bool(os.environ.get(PIPELINE_RUN_ID_ENV_VAR, "").strip())
+
+
 def resolve_run_path(target_path: Path, run_id: str, base_dir: Path) -> Path:
     """Resolve the full path for a file or directory within the run-specific directory.
 

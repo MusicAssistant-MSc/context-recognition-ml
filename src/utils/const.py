@@ -58,7 +58,7 @@ SAVED_MODELS_DIR = PROJECT_ROOT / 'models'
 
 LOGS_DIR = PROJECT_ROOT / 'logs'
 LOG_FORMAT = '%(asctime)s - %(levelname)s - %(message)s'
-EXPERIMENT_RUN_LOG_FILENAME = 'full_experiment_run'
+EXPERIMENT_RUN_LOG_FILENAME = 'full_exp_run'
 
 # Standard timestamp format for filenames
 # Example: 2024-05-22_153000
