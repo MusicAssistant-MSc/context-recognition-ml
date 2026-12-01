@@ -68,11 +68,12 @@ class ExperimentOrchestrator:
             None
         """
         variants = self._generate_variants()
+        is_first_iter = True
         for algorithm in algorithms:
             preprocessing_strategy = preception_map[algorithm]
             for variant_name, feature_names in variants.items():
                 logger.info("="*50)
-                logger.info(f"Running study for algorithm: {algorithm} and variant: {variant_name}")
+                logger.info(f"Running experiment for algorithm: {algorithm} and variant: {variant_name}")
 
                 try:
                     result = trainer.train_and_evaluate_model(
@@ -85,7 +86,9 @@ class ExperimentOrchestrator:
                     # Persist results
                     persistence.save_experiment_results(
                         experiment_result=result,
-                        experiment_name=f"{algorithm.value}_{variant_name}"
+                        experiment_name=f"{algorithm.value}_{variant_name}",
+                        overwrite_summary = is_first_iter
                     )
+                    is_first_iter = False
                 except Exception as e:
                     logger.error(f"Failed experiment {algorithm.value} {variant_name}: {e}")
