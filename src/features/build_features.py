@@ -3,6 +3,7 @@ from pathlib import Path
 import pandas as pd
 
 from src.utils.logging_config import setup_logging
+from src.utils.run_utils import ensure_dir_exists
 from src.utils.const import INTERIM_DATA_DIR, PROCESSED_DATA_DIR, PROCESSED_FEATURES_DATASET_FILENAME
 from src.data.const import (
     SITUNES_MERGED_MUSIC_METADATA_FILENAME, 
@@ -25,7 +26,7 @@ def build_features(
     inter_env_filename: str = SITUNES_MERGED_INTER_ENV_DATA_FILENAME,
     music_metadata_filename: str = SITUNES_MERGED_MUSIC_METADATA_FILENAME,
     wrist_data_filename: str = SITUNES_MERGED_WRIST_DATA_FILENAME,
-    output_path: Path = PROCESSED_DATA_DIR,
+    output_dir: Path = PROCESSED_DATA_DIR,
     output_filename: str = PROCESSED_FEATURES_DATASET_FILENAME,
     inter_id_col: str = const.SiTunesInterimInterEnvCols.INTER_ID,
     item_id_col: str = const.SiTunesInterimInterEnvCols.ITEM_ID,
@@ -41,7 +42,7 @@ def build_features(
         inter_env_filename (str): The filename of the interim interaction and environment dataset.
         music_metadata_filename (str): The filename of the interim music metadata dataset.
         wrist_data_filename (str): The filename of the interim wrist data dataset.
-        output_path (Path): The directory where the processed features dataset will be saved.
+        output_dir (Path): The directory where the processed features dataset will be saved.
         output_filename (str): The filename for the processed features dataset CSV file.
         inter_id_col (str): The name of the column representing interaction IDs in the datasets.
         item_id_col (str): The name of the column representing item IDs in the datasets.
@@ -98,9 +99,10 @@ def build_features(
     logger.info(f"Feature DataFrames merged. Final table shape: {final_df.shape}")
 
     # Save the final features dataset
-    logger.info(f"Saving the final features dataset to '{output_path / output_filename}'...")
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    final_df.to_csv(output_path / output_filename, index=True)
+    output_path = output_dir / output_filename
+    logger.info(f"Saving the final features dataset to '{output_path}'...")
+    ensure_dir_exists(output_path)
+    final_df.to_csv(output_path, index=True)
 
     logger.info("Feature extraction and merging completed successfully.")
 
