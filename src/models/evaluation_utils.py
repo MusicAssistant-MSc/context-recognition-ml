@@ -5,23 +5,29 @@ import re
 import logging
 import pandas as pd
 
-from src.models.const import RegressionMetrics, METRICS_DIR, FILE_TIMESTAMP_SUFFIX_PATTERN
+from src.models.const import RegressionMetrics, METRICS_DIR, METRICS_EXT, FILE_TIMESTAMP_SUFFIX_PATTERN
 
 logger = logging.getLogger(__name__)
 
 
 def load_experimental_results_metrics(
     metrics_dir: Path = METRICS_DIR,
+    metrics_file_ext: str = METRICS_EXT,
     metrics_names: list[str] = list(RegressionMetrics),
     timestamp_suffix_pattern: str = FILE_TIMESTAMP_SUFFIX_PATTERN
 ) -> dict[str, dict[str, list[float]]]:
     """Load both aggregated and non-aggregated experimental results metrics from a directory of JSON files.
     
     Args:
-        metrics_dir (Path): The directory containing JSON files with metrics.
+        metrics_dir (Path): The directory containing metrics files.
             Defaults to METRICS_DIR.
+        metrics_file_ext (str): The file extension of the metrics files to load.
+            Defaults to METRICS_EXT.
         metrics_names (list[str]): A list of metric names to extract. 
             Defaults to all available metrics.
+        timestamp_suffix_pattern (str): Pattern of timestamp format used in metrics filenames.
+            Defaults to FILE_TIMESTAMP_SUFFIX_PATTERN.
+        
 
     Returns:
         dict[str, dict[str, list[float]]]: A dictionary where keys are 
@@ -30,7 +36,7 @@ def load_experimental_results_metrics(
     all_model_results: dict[str, list[float]] = {}
 
     # Iterate over all JSON files
-    for json_file in metrics_dir.glob("*.json"):
+    for json_file in metrics_dir.glob(f"*{metrics_file_ext}"):
         metrics = _load_metrics_from_json(json_file, metrics_names)
         # Extract experiment name from JSON filename
         file_stem: str = json_file.stem
