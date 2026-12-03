@@ -68,7 +68,8 @@ class ExperimentOrchestrator:
             None
         """
         variants = self._generate_variants()
-        is_first_iter = True
+        persistence.cleanup_experiment_results_dirs()
+        
         for algorithm in algorithms:
             preprocessing_strategy = preception_map[algorithm]
             for variant_name, feature_names in variants.items():
@@ -86,9 +87,7 @@ class ExperimentOrchestrator:
                     # Persist results
                     persistence.save_experiment_results(
                         experiment_result=result,
-                        experiment_name=f"{algorithm.value}_{variant_name}",
-                        overwrite_summary = is_first_iter
+                        experiment_name=f"{algorithm.value}_{variant_name}"
                     )
-                    is_first_iter = False
                 except Exception as e:
                     logger.error(f"Failed experiment {algorithm.value} {variant_name}: {e}")

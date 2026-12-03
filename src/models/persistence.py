@@ -1,4 +1,5 @@
 import json
+import shutil
 import joblib
 import logging
 import pandas as pd
@@ -64,11 +65,54 @@ def load_model(file_path: Path) -> Any:
     return joblib.load(file_path)
     
 
+def cleanup_experiment_results_dirs(
+    run_id: str | None = None,
+    base_reports_dir: Path = REPORTS_DIR,
+    base_metrics_dir: Path = METRICS_DIR,
+    summary_csv_name: str = SUMMARY_CSV_NAME
+) -> None:
+    """
+    Delete existing experiment metrics directories and summary CSV file for a given run if they exist.
+
+    Args:
+        run_id (str | None): The unique run ID. If None, it will be resolved from the environment variable.
+        base_reports_dir (Path): The base directory for reports.
+        base_metrics_dir (Path): The base directory for metrics.
+        summary_csv_name (str): The name of the summary CSV file.
+
+    Returns:
+        None
+    """
+    resolved_run_id = run_id if run_id is not None else get_run_id_from_env()
+
+    # Resolve paths for metrics and reports
+    resolved_metrics_dir = resolve_run_path(
+        target_path=base_metrics_dir, 
+        run_id=resolved_run_id, 
+        base_dir=base_reports_dir
+    )
+    resolved_summary_dir = resolve_run_path(
+        target_path=base_reports_dir, 
+        run_id=resolved_run_id, 
+        base_dir=base_reports_dir
+    )
+    resolved_summary_csv_path = resolved_summary_dir / summary_csv_name
+
+    # Delete existing metrics directory
+    if resolved_metrics_dir.exists():
+        shutil.rmtree(resolved_metrics_dir)
+        logger.info(f"Deleted existing metrics directory at '{resolved_metrics_dir}'.")
+
+    # Delete existing summary CSV file
+    if resolved_summary_csv_path.exists():
+        resolved_summary_csv_path.unlink(missing_ok=True)
+        logger.info(f"Deleted existing summary CSV file at '{resolved_summary_csv_path}'.")
+
+
 def save_experiment_results(
     experiment_result: ExperimentResult,
     experiment_name: str,
     run_id: str | None = None,
-    overwrite_summary: bool = False,
     base_metrics_dir: Path = METRICS_DIR,
     base_reports_dir: Path = REPORTS_DIR,
     metrics_ext: str = METRICS_EXT,
@@ -82,7 +126,6 @@ def save_experiment_results(
         experiment_result (ExperimentResult): The experiment results object containing metrics and parameters to save.
         experiment_name (str): The name of the experiment.
         run_id (str | None): The unique run ID. If None, it will be resolved from the environment variable.
-        overwrite_summary (bool): Whether to overwrite the existing summary CSV file or append to it.
         base_metrics_dir (Path): The directory for detailed JSON report.
         base_reports_dir (Path): The base directory of reports and the summary CSV.
         metrics_ext (str): The file extension for the JSON report.
@@ -108,7 +151,7 @@ def save_experiment_results(
     
     # Save metrics to JSON and update summary CSV
     _save_metrics_to_json(experiment_result, experiment_name, resolved_metrics_dir, metrics_ext)
-    _update_summary_results(experiment_result, resolved_summary_dir, summary_csv_name, overwrite=overwrite_summary)
+    _update_summary_results(experiment_result, resolved_summary_dir, summary_csv_name)
 
 
 def _save_metrics_to_json(
@@ -141,8 +184,7 @@ def _save_metrics_to_json(
 def _update_summary_results(
     experiment_result: ExperimentResult,
     summary_dir: Path,
-    summary_csv_name: str,
-    overwrite: bool
+    summary_csv_name: str
 ) -> None:
     """Append experiment results to the global summary CSV file.
 
@@ -150,16 +192,12 @@ def _update_summary_results(
         experiment_result (ExperimentResult): The experiment results object containing metrics and parameters to save.
         summary_dir (Path): The directory where the global summary CSV file is saved.
         summary_csv_name (str): The name of the global summary CSV file.
-        overwrite (bool): Whether to overwrite the existing summary CSV file or append to it.
 
     Returns:
         None
     """
     ensure_dir_exists(summary_dir)
     summary_path = summary_dir / summary_csv_name
-
-    if overwrite:
-        summary_path.unlink(missing_ok=True)
 
     summary_row = {
         ExperimentSummaryColumn.ALGORITHM: experiment_result.algorithm.value,
