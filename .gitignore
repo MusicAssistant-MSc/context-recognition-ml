@@ -3,21 +3,22 @@ data/raw/*
 data/processed/*
 data/interim/*
 
-# Don't ignore empty data directories
-!data/raw/.gitkeep
-!data/processed/.gitkeep
-!data/interim/.gitkeep
-
-# Ignore __pycache__ directories
+# Ignore Python cache directories
 __pycache__/
+*.py[cod]
+
+# Ignore Python packaging
+*.egg-info/
+
+# Ignore virtual environment
+.venv/
+venv/
 
 # Ignore playground directory contents
 src/playground/*
 
-# Ignore reports directory contents except for gitkeep file
+# Ignore reports directory contents
 src/reports/*
-!src/reports/.gitkeep
 
-# Ignore logs directory contents except for gitkeep file
+# Ignore logs directory contents
 logs/*
-!logs/.gitkeep

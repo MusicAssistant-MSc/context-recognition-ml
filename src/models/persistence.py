@@ -1,4 +1,5 @@
 import json
+import shutil
 import joblib
 import logging
 import pandas as pd
@@ -16,8 +17,9 @@ from src.models.const import (
     SAVED_MODELS_DIR, 
     REPORTS_DIR, 
     METRICS_DIR,
-    FILE_TIMESTAMP_FORMAT
 )
+from src.utils.time_utils import get_current_timestamp_for_filename
+from src.utils.run_utils import ensure_dir_exists, get_run_id_from_env, resolve_run_path
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +40,7 @@ def save_model(
     Returns:
         Path: The path to the saved model file.
     """
-    _ensure_dir_exists(output_dir)
+    ensure_dir_exists(output_dir)
     file_path = output_dir / f"{model_name}{model_ext}"
 
     logger.info(f"Saving model to {file_path}...")
@@ -63,44 +65,124 @@ def load_model(file_path: Path) -> Any:
     return joblib.load(file_path)
     
 
-def save_experiment_results(
-    experiment_result: ExperimentResult,
-    experiment_name: str,
-    metrics_output_dir: Path = METRICS_DIR,
-    metrics_ext: str = METRICS_EXT,
-    summary_dir: Path | None = REPORTS_DIR,
-    summary_csv_name: str = SUMMARY_CSV_NAME,
-    timestamp_format: str = FILE_TIMESTAMP_FORMAT
+def cleanup_experiment_results_dirs(
+    run_id: str | None = None,
+    base_reports_dir: Path = REPORTS_DIR,
+    base_metrics_dir: Path = METRICS_DIR,
+    summary_csv_name: str = SUMMARY_CSV_NAME
 ) -> None:
     """
-    Save detailed experiment metrics and parameters to JSON.
-    Optionally update a global summary CSV file.
+    Delete existing experiment metrics directories and summary CSV file for a given run if they exist.
 
     Args:
-        experiment_result (ExperimentResult): The experiment results object containing metrics and parameters to save.
-        experiment_name (str): The name of the experiment.
-        metrics_output_dir (Path): The directory for detailed JSON report.
-        metrics_ext (str): The file extension for the JSON report.
-        summary_dir (Path | None): Optional directory where the global summary CSV file should be saved.
-        summary_csv_name (str): The name of the global summary CSV file.
+        run_id (str | None): The unique run ID. If None, it will be resolved from the environment variable.
+        base_reports_dir (Path): The base directory for reports.
+        base_metrics_dir (Path): The base directory for metrics.
+        summary_csv_name (str): The name of the summary CSV file.
 
     Returns:
         None
     """
-    _ensure_dir_exists(metrics_output_dir)
-    timestamp = datetime.now().strftime(timestamp_format)
-    json_path = metrics_output_dir / f"{experiment_name}_{timestamp}{metrics_ext}"
+    resolved_run_id = run_id if run_id is not None else get_run_id_from_env()
 
-    logger.info(f"Saving experiment results to {json_path}...")
-    with open(json_path, "w", encoding="utf-8") as f:
+    # Resolve paths for metrics and reports
+    resolved_metrics_dir = resolve_run_path(
+        target_path=base_metrics_dir, 
+        run_id=resolved_run_id, 
+        base_dir=base_reports_dir
+    )
+    resolved_summary_dir = resolve_run_path(
+        target_path=base_reports_dir, 
+        run_id=resolved_run_id, 
+        base_dir=base_reports_dir
+    )
+    resolved_summary_csv_path = resolved_summary_dir / summary_csv_name
+
+    # Delete existing metrics directory
+    if resolved_metrics_dir.exists():
+        shutil.rmtree(resolved_metrics_dir)
+        logger.info(f"Deleted existing metrics directory at '{resolved_metrics_dir}'.")
+
+    # Delete existing summary CSV file
+    if resolved_summary_csv_path.exists():
+        resolved_summary_csv_path.unlink(missing_ok=True)
+        logger.info(f"Deleted existing summary CSV file at '{resolved_summary_csv_path}'.")
+
+
+def save_experiment_results(
+    experiment_result: ExperimentResult,
+    experiment_name: str,
+    run_id: str | None = None,
+    base_metrics_dir: Path = METRICS_DIR,
+    base_reports_dir: Path = REPORTS_DIR,
+    metrics_ext: str = METRICS_EXT,
+    summary_csv_name: str = SUMMARY_CSV_NAME,
+) -> None:
+    """
+    Save detailed experiment metrics and parameters to JSON.
+    Create or update an experiment summary CSV file.
+
+    Args:
+        experiment_result (ExperimentResult): The experiment results object containing metrics and parameters to save.
+        experiment_name (str): The name of the experiment.
+        run_id (str | None): The unique run ID. If None, it will be resolved from the environment variable.
+        base_metrics_dir (Path): The directory for detailed JSON report.
+        base_reports_dir (Path): The base directory of reports and the summary CSV.
+        metrics_ext (str): The file extension for the JSON report.
+        summary_csv_name (str): The name of the summary CSV file.
+
+    Returns:
+        None
+    """
+    # Resolve run_id if not provided
+    resolved_run_id = run_id if run_id is not None else get_run_id_from_env()
+
+    # Resolve run-specific paths for metrics and reports
+    resolved_metrics_dir = resolve_run_path(
+        target_path=base_metrics_dir, 
+        run_id=resolved_run_id, 
+        base_dir=base_reports_dir
+    )
+    resolved_summary_dir = resolve_run_path(
+        target_path=base_reports_dir, 
+        run_id=resolved_run_id, 
+        base_dir=base_reports_dir
+    )
+    
+    # Save metrics to JSON and update summary CSV
+    _save_metrics_to_json(experiment_result, experiment_name, resolved_metrics_dir, metrics_ext)
+    _update_summary_results(experiment_result, resolved_summary_dir, summary_csv_name)
+
+
+def _save_metrics_to_json(
+    experiment_result: ExperimentResult,
+    experiment_name: str,
+    target_dir: Path,
+    extension: str
+) -> None:
+    """Save experiment metrics and parameters to a JSON file.
+    
+    Args:
+        experiment_result (ExperimentResult): The experiment results object containing metrics and parameters to save.
+        experiment_name (str): The name of the experiment.
+        target_dir (Path): The directory where the JSON file should be saved.
+        extension (str): The file extension for the JSON file.
+
+    Returns:
+        None
+    """
+    ensure_dir_exists(target_dir)
+
+    current_timestamp = get_current_timestamp_for_filename()
+    target_path = target_dir / f"{experiment_name}_{current_timestamp}{extension}"
+
+    logger.info(f"Saving experiment metrics to {target_path}...")
+    with open(target_path, "w", encoding="utf-8") as f:
         json.dump(asdict(experiment_result), f, indent=4)
-
-    if summary_dir:
-        _update_summary_results(experiment_result, summary_dir, summary_csv_name)
 
 
 def _update_summary_results(
-    results: ExperimentResult,
+    experiment_result: ExperimentResult,
     summary_dir: Path,
     summary_csv_name: str
 ) -> None:
@@ -114,20 +196,20 @@ def _update_summary_results(
     Returns:
         None
     """
-    _ensure_dir_exists(summary_dir)
+    ensure_dir_exists(summary_dir)
     summary_path = summary_dir / summary_csv_name
 
     summary_row = {
-        ExperimentSummaryColumn.ALGORITHM: results.algorithm.value,
-        ExperimentSummaryColumn.VARIANT: results.variant_name,
-        ExperimentSummaryColumn.TIMESTAMP: results.timestamp,
-        ExperimentSummaryColumn.DURATION_SECONDS: results.duration_seconds,
-        ExperimentSummaryColumn.FEATURES_COUNT: len(results.feature_names)
+        ExperimentSummaryColumn.ALGORITHM: experiment_result.algorithm.value,
+        ExperimentSummaryColumn.VARIANT: experiment_result.variant_name,
+        ExperimentSummaryColumn.TIMESTAMP: experiment_result.timestamp,
+        ExperimentSummaryColumn.DURATION_SECONDS: experiment_result.duration_seconds,
+        ExperimentSummaryColumn.FEATURES_COUNT: len(experiment_result.feature_names)
     }
 
-    for k, v in results.mean_metrics.items():
+    for k, v in experiment_result.mean_metrics.items():
         summary_row[f"mean_{k}"] = v
-    for k, v in results.std_metrics.items():
+    for k, v in experiment_result.std_metrics.items():
         summary_row[f"std_{k}"] = v
 
     df_row = pd.DataFrame([summary_row])
@@ -135,9 +217,3 @@ def _update_summary_results(
     header = not summary_path.exists()
     df_row.to_csv(summary_path, mode="a", index=False, header=header)
     logger.info(f"Experiment summary updated in {summary_path}")
-
-
-def _ensure_dir_exists(dir_path: Path) -> None:
-    if not dir_path.exists():
-        dir_path.mkdir(parents=True, exist_ok=True)
-        logger.debug(f"Created directory: {dir_path}")

@@ -1,8 +1,13 @@
 from pathlib import Path
 import logging
 
-from src.data import file_loader, situnes_music_loader, situnes_stage_loader
+from src.utils.logging_config import setup_logging
+from src.utils.run_utils import parse_args
+from src.utils.const import DATA_CLI_ARGS
+from src.data import file_loader, situnes_music_loader, situnes_stage_loader, download_dataset
 from src.data import const
+
+logger = logging.getLogger(__name__)
 
 
 def build_interim_data(
@@ -11,7 +16,7 @@ def build_interim_data(
     output_inter_env_data_filename: str = const.SITUNES_MERGED_INTER_ENV_DATA_FILENAME,
     output_wrist_data_filename: str = const.SITUNES_MERGED_WRIST_DATA_FILENAME
 ) -> None:
-    """Main pipeline function to process raw SiTunes data and transform it into interim datasets.
+    """Main pipeline function to download and process raw SiTunes data and transform it into interim datasets.
     
     Args:
         interim_data_dir (Path): The directory where interim datasets will be saved.
@@ -22,7 +27,19 @@ def build_interim_data(
     Returns:
         None
     """
-    logger = logging.getLogger(__name__)
+    args = parse_args("Raw SiTunes data download and processing orchestrator", DATA_CLI_ARGS)
+
+    if not args.skip_download:
+        logger.info("Downloading raw SiTunes dataset.")
+        download_dataset.download_and_extract_github_dataset(
+            dataset_zip_url=const.SITUNES_GITHUB_REPO_ZIP_URL,
+            relative_source_data_dir=const.SITUNES_GITHUB_REPO_DATA_DIR,
+            target_dir=const.SITUNES_DATA_DIR,
+            force_download=args.force_download
+        )
+    else:
+        logger.info("Skipping raw SiTunes dataset download.")
+
     logger.info("Starting SiTunes processing: raw to interim.")
 
     # Load and merge music metadata
@@ -55,7 +72,6 @@ def build_interim_data(
     logger.info("SiTunes processing completed: raw to interim.")
 
 
-
 if __name__ == '__main__':
-    logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+    setup_logging()
     build_interim_data()

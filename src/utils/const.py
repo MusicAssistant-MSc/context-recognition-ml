@@ -4,6 +4,44 @@ from typing import Final
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
+# --- Pipeline run ID environment variable ---
+PIPELINE_RUN_ID_ENV_VAR = "RUN_ID"
+PIPELINE_RUN_ID_ENV_VAR_DEFAULT = "standalone"
+
+# --- Pipeline CLI argument flags ---
+class CliArgsConfigKeys:
+    NAME: str = 'name'
+    DEST: str = 'dest'
+    ACTION: str = 'action'
+    HELP: str = 'help'
+    EXCLUSIVE_GROUP: str = 'exclusive_group'
+
+DATA_CLI_ARGS = [
+    {
+        CliArgsConfigKeys.NAME: "--skip-download",
+        CliArgsConfigKeys.DEST: "skip_download",
+        CliArgsConfigKeys.ACTION: "store_true",
+        CliArgsConfigKeys.HELP: "Skip downloading the raw dataset if it already exists.",
+        CliArgsConfigKeys.EXCLUSIVE_GROUP: "data_download"
+    },
+    {
+        CliArgsConfigKeys.NAME: "--force-download",
+        CliArgsConfigKeys.DEST: "force_download",
+        CliArgsConfigKeys.ACTION: "store_true",
+        CliArgsConfigKeys.HELP: "Force re-download of the raw dataset.",
+        CliArgsConfigKeys.EXCLUSIVE_GROUP: "data_download"
+    },
+]
+
+NOTEBOOK_CLI_ARGS = [
+    {
+        CliArgsConfigKeys.NAME: "--skip-notebook",
+        CliArgsConfigKeys.DEST: "skip_notebook",
+        CliArgsConfigKeys.ACTION: "store_true",
+        CliArgsConfigKeys.HELP: "Skip execution of the statistical evaluation notebooks."
+    }
+]
+
 DATA_DIR = PROJECT_ROOT / 'data'
 RAW_DATA_DIR = DATA_DIR / 'raw'
 INTERIM_DATA_DIR = DATA_DIR / 'interim'
@@ -13,17 +51,20 @@ PROCESSED_FEATURES_DATASET_FILENAME = 'processed_features_dataset.csv'
 
 REPORTS_DIR = PROJECT_ROOT / 'src' / 'reports'
 
+NOTEBOOKS_DIR = PROJECT_ROOT / 'src' / 'notebooks'
+NOTEBOOKS_OUTPUT_DIR = REPORTS_DIR / 'notebooks'
+
 SAVED_MODELS_DIR = PROJECT_ROOT / 'models'
 
 LOGS_DIR = PROJECT_ROOT / 'logs'
 LOG_FORMAT = '%(asctime)s - %(levelname)s - %(message)s'
-EXPERIMENT_RUN_LOG_FILENAME = 'full_experiment_run'
+EXPERIMENT_RUN_LOG_FILENAME = 'full_exp_run'
 
 # Standard timestamp format for filenames
-# Example: 20240522_153000
-FILE_TIMESTAMP_FORMAT: Final[str] = "%Y%m%d_%H%M%S"
+# Example: 2024-05-22_153000
+FILE_TIMESTAMP_FORMAT: Final[str] = "%Y-%m-%d_%H%M%S"
 # Regex to match the above format preceded by an underscore at the end of a string
-FILE_TIMESTAMP_SUFFIX_PATTERN: Final[str] = r"_\d{8}_\d{6}$"
+FILE_TIMESTAMP_SUFFIX_PATTERN: Final[str] = r"_\d{4}-\d{2}-\d{2}_\d{6}$"
 
 # --- Statistical tests constants ---
 ALPHA_SIGNIFICANCE_LEVEL: Final[float] = 0.05

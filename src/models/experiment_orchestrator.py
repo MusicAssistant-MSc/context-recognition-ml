@@ -68,11 +68,13 @@ class ExperimentOrchestrator:
             None
         """
         variants = self._generate_variants()
+        persistence.cleanup_experiment_results_dirs()
+        
         for algorithm in algorithms:
             preprocessing_strategy = preception_map[algorithm]
             for variant_name, feature_names in variants.items():
                 logger.info("="*50)
-                logger.info(f"Running study for algorithm: {algorithm} and variant: {variant_name}")
+                logger.info(f"Running experiment for algorithm: {algorithm} and variant: {variant_name}")
 
                 try:
                     result = trainer.train_and_evaluate_model(
